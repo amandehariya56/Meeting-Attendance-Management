@@ -152,12 +152,12 @@ class GoogleService {
     auth: GoogleAuthContext | undefined,
     data: CalendarEventData
   ): Promise<{ eventId: string; meetLink: string }> {
-    console.log('[GOOGLE SERVICE] createCalendarEvent input:', { auth, data });
-    console.log('[GOOGLE SERVICE] isGoogleOAuthConfigured:', this.isGoogleOAuthConfigured());
-    console.log('[GOOGLE SERVICE] isMockMode:', this.isMockMode(auth));
+  //  console.log('[GOOGLE SERVICE] createCalendarEvent input:', { auth, data });
+ //   console.log('[GOOGLE SERVICE] isGoogleOAuthConfigured:', this.isGoogleOAuthConfigured());
+    // console.log('[GOOGLE SERVICE] isMockMode:', this.isMockMode(auth));
 
     const accessToken = await this.getAuthorizedAccessToken(auth);
-    console.log('[GOOGLE SERVICE] accessToken resolved:', accessToken ? 'Present (length: ' + accessToken.length + ')' : 'None');
+    // console.log('[GOOGLE SERVICE] accessToken resolved:', accessToken ? 'Present (length: ' + accessToken.length + ')' : 'None');
 
     if (this.isMockMode(auth)) {
       console.log('[MOCK GOOGLE SERVICE] Creating Calendar Event for:', data.title);

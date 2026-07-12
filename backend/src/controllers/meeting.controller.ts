@@ -151,8 +151,8 @@ export const createMeeting = async (req: AuthenticatedRequest, res: Response) =>
     });
     console.log('[CREATE MEETING] Created Meeting in DB:', newMeeting);
 
-    await queueService.queueMeetingInvitations(newMeeting, candidateEmails, req.user!.name);
-    console.log('[CREATE MEETING] Queued meeting invitations');
+    // await queueService.queueMeetingInvitations(newMeeting, candidateEmails, req.user!.name);
+    // console.log('[CREATE MEETING] Queued meeting invitations');
     await queueService.scheduleMeetingReminders(newMeeting, candidateEmails);
     console.log('[CREATE MEETING] Scheduled meeting reminders');
 
@@ -337,14 +337,14 @@ export const updateMeeting = async (req: AuthenticatedRequest, res: Response) =>
     await queueService.scheduleMeetingReminders(meeting, candidateEmails);
 
 
-    for (const email of candidateEmails) {
-      await emailService.sendEmail({
-        to: email,
-        subject: `Rescheduled: ${meeting.title}`,
-        html: `<p>The meeting <strong>${meeting.title}</strong> has been rescheduled by <strong>${req.user!.name}</strong> to <strong>${meeting.date.toDateString()}</strong> at <strong>${meeting.startTime} - ${meeting.endTime}</strong>.</p>
-               <p><a href="${meeting.googleMeetLink}">Join Google Meet</a></p>`,
-      });
-    }
+    // for (const email of candidateEmails) {
+    //   await emailService.sendEmail({
+    //     to: email,
+    //     subject: `Rescheduled: ${meeting.title}`,
+    //     html: `<p>The meeting <strong>${meeting.title}</strong> has been rescheduled by <strong>${req.user!.name}</strong> to <strong>${meeting.date.toDateString()}</strong> at <strong>${meeting.startTime} - ${meeting.endTime}</strong>.</p>
+    //            <p><a href="${meeting.googleMeetLink}">Join Google Meet</a></p>`,
+    //   });
+    // }
 
     await AuditLog.create({
       user: organizerId,
@@ -410,14 +410,14 @@ export const deleteMeeting = async (req: AuthenticatedRequest, res: Response) =>
     await queueService.cancelMeetingReminders(meetingId);
 
 
-    for (const email of candidateEmails) {
-      await emailService.sendMeetingCancellation(email, {
-        title: meeting.title,
-        date: meeting.date.toDateString(),
-        startTime: meeting.startTime,
-        organizerName: req.user!.name,
-      });
-    }
+    // for (const email of candidateEmails) {
+    //   await emailService.sendMeetingCancellation(email, {
+    //     title: meeting.title,
+    //     date: meeting.date.toDateString(),
+    //     startTime: meeting.startTime,
+    //     organizerName: req.user!.name,
+    //   });
+    // }
 
 
     meeting.status = 'Cancelled';
