@@ -66,6 +66,10 @@ const initWorkers = () => {
     console.error(`[WORKER] Failed reminder job: ${job?.id}. Error: ${err.message}`);
   });
 
+  reminderWorker.on('error', (err) => {
+    console.error('[WORKER] Redis connection error on reminderWorker:', err.message);
+  });
+
   invitationWorker.on('completed', (job) => {
     
   });
@@ -74,7 +78,9 @@ const initWorkers = () => {
     console.error(`[WORKER] Failed invitation job: ${job?.id}. Error: ${err.message}`);
   });
 
-  
+  invitationWorker.on('error', (err) => {
+    console.error('[WORKER] Redis connection error on invitationWorker:', err.message);
+  });
 };
 
 export default initWorkers;

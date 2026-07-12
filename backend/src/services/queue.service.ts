@@ -17,6 +17,13 @@ let invitationQueue: Queue | null = null;
 try {
   reminderQueue = new Queue('meeting-reminders', { connection });
   invitationQueue = new Queue('email-invitations', { connection });
+
+  reminderQueue.on('error', (err) => {
+    console.error('[QUEUE] Redis connection error on meeting-reminders queue:', err.message);
+  });
+  invitationQueue.on('error', (err) => {
+    console.error('[QUEUE] Redis connection error on email-invitations queue:', err.message);
+  });
 } catch (error: any) {
   console.warn(
     'WARNING: Redis connection configuration failed. Background job queues will be disabled.',
