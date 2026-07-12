@@ -121,18 +121,30 @@ class GoogleService {
   }
 
   private async getAuthorizedAccessToken(auth?: GoogleAuthContext): Promise<string | undefined> {
+    console.log('[GOOGLE SERVICE] getAuthorizedAccessToken authContext:', {
+      userId: auth?.userId,
+      hasAccessToken: !!auth?.accessToken,
+      hasRefreshToken: !!auth?.refreshToken,
+      tokenExpiry: auth?.tokenExpiry,
+      isExpired: auth?.tokenExpiry ? this.isTokenExpired(auth.tokenExpiry) : 'no expiry'
+    });
+
     if (this.isMockMode(auth)) {
+      console.log('[GOOGLE SERVICE] getAuthorizedAccessToken is in Mock Mode');
       return undefined;
     }
 
     if (!auth?.accessToken && !auth?.refreshToken) {
+      console.error('[GOOGLE SERVICE] Error: Google account not connected (no access or refresh token)');
       throw new Error('Google account is not connected for this organizer.');
     }
 
     if (auth.accessToken && !this.isTokenExpired(auth.tokenExpiry)) {
+      console.log('[GOOGLE SERVICE] using existing valid accessToken');
       return auth.accessToken;
     }
 
+    console.log('[GOOGLE SERVICE] accessToken expired or not found. Refreshing using refreshToken...');
     return this.refreshAccessToken(auth);
   }
 
@@ -140,7 +152,12 @@ class GoogleService {
     auth: GoogleAuthContext | undefined,
     data: CalendarEventData
   ): Promise<{ eventId: string; meetLink: string }> {
+    console.log('[GOOGLE SERVICE] createCalendarEvent input:', { auth, data });
+    console.log('[GOOGLE SERVICE] isGoogleOAuthConfigured:', this.isGoogleOAuthConfigured());
+    console.log('[GOOGLE SERVICE] isMockMode:', this.isMockMode(auth));
+
     const accessToken = await this.getAuthorizedAccessToken(auth);
+    console.log('[GOOGLE SERVICE] accessToken resolved:', accessToken ? 'Present (length: ' + accessToken.length + ')' : 'None');
 
     if (this.isMockMode(auth)) {
       console.log('[MOCK GOOGLE SERVICE] Creating Calendar Event for:', data.title);
@@ -155,8 +172,9 @@ class GoogleService {
     }
 
     try {
+      console.log('[GOOGLE SERVICE] Making API post to Google Calendar');
       const response = await axios.post(
-        'https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1',
+        'https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1&sendUpdates=all',
         {
           summary: data.title,
           description: data.description || '',
@@ -192,6 +210,7 @@ class GoogleService {
           (ep: any) => ep.entryPointType === 'video'
         )?.uri || '';
 
+      console.log('[GOOGLE SERVICE] Successfully created Google Calendar event:', { eventId, meetLink });
       return { eventId, meetLink };
     } catch (error: any) {
       console.error('Google Calendar Create Event Error:', error.response?.data || error.message);
@@ -213,7 +232,7 @@ class GoogleService {
 
     try {
       await axios.put(
-        `https://www.googleapis.com/calendar/v3/calendars/primary/events/${eventId}?conferenceDataVersion=1`,
+        `https://www.googleapis.com/calendar/v3/calendars/primary/events/${eventId}?conferenceDataVersion=1&sendUpdates=all`,
         {
           summary: data.title,
           description: data.description || '',
@@ -253,7 +272,7 @@ class GoogleService {
 
     try {
       await axios.delete(
-        `https://www.googleapis.com/calendar/v3/calendars/primary/events/${eventId}`,
+        `https://www.googleapis.com/calendar/v3/calendars/primary/events/${eventId}?sendUpdates=all`,
         {
           headers: {
             Authorization: `Bearer ${accessToken}`,

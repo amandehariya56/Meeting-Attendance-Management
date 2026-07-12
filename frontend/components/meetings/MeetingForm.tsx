@@ -58,15 +58,22 @@ export default function MeetingForm({ meeting, mode }: MeetingFormProps) {
       recurrence: form.recurrence as CreateMeetingPayload['recurrence'],
     };
 
+    console.log('[FRONTEND] Form submitted. Payload:', payload);
+
     try {
       if (mode === 'create') {
-        await meetingsApi.create(payload);
+        console.log('[FRONTEND] Calling meetingsApi.create...');
+        const response = await meetingsApi.create(payload);
+        console.log('[FRONTEND] meetingsApi.create response:', response);
         router.push('/meetings');
       } else if (meeting) {
-        await meetingsApi.update(meeting._id, payload);
+        console.log('[FRONTEND] Calling meetingsApi.update for ID:', meeting._id);
+        const response = await meetingsApi.update(meeting._id, payload);
+        console.log('[FRONTEND] meetingsApi.update response:', response);
         router.push(`/meetings/${meeting._id}`);
       }
     } catch (err: unknown) {
+      console.error('[FRONTEND] Error submitting meeting form:', err);
       setError(err instanceof Error ? err.message : 'Failed to save meeting');
     } finally {
       setLoading(false);

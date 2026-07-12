@@ -71,8 +71,8 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
 });
 
 app.listen(PORT, () => {
-  
-  
+
+
 });
 
 export default app;

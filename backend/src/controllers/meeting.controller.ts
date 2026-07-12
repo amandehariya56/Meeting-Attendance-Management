@@ -24,6 +24,7 @@ const checkMeetingConflict = async (
   candidateIds: string[],
   excludeMeetingId?: string
 ): Promise<string | null> => {
+  console.log('[CONFLICT CHECK] Checking conflict for:', { date, startTime, endTime, organizerId, candidateIds, excludeMeetingId });
   const startOfDay = new Date(date);
   startOfDay.setUTCHours(0, 0, 0, 0);
   const endOfDay = new Date(date);
@@ -38,19 +39,22 @@ const checkMeetingConflict = async (
   }
 
   const existingMeetings = await Meeting.find(query);
+  console.log('[CONFLICT CHECK] Existing meetings on this date:', existingMeetings.map(m => ({ id: m._id, title: m.title, startTime: m.startTime, endTime: m.endTime, organizer: m.organizer })));
 
   for (const meet of existingMeetings) {
-    if (hasTimeOverlap(startTime, endTime, meet.startTime, meet.endTime)) {
+    const overlap = hasTimeOverlap(startTime, endTime, meet.startTime, meet.endTime);
+    console.log(`[CONFLICT CHECK] Checking overlap with "${meet.title}" (${meet.startTime} - ${meet.endTime}):`, overlap);
+    if (overlap) {
       if (meet.organizer.toString() === organizerId.toString()) {
         return `Conflict: Organizer has another meeting scheduled at this time (${meet.title}: ${meet.startTime} - ${meet.endTime}).`;
       }
 
-      
+
       if (startTime < '09:00' || endTime > '18:00') {
         return 'Conflict: Meeting must be scheduled within working hours (09:00 AM - 06:00 PM).';
       }
 
-      
+
       const overlapCandidate = meet.candidates.find((c) =>
         candidateIds.includes(c.toString())
       );
@@ -70,16 +74,21 @@ export const createMeeting = async (req: AuthenticatedRequest, res: Response) =>
     const { title, description, date, startTime, endTime, meetingType, candidates, notes, recurrence } = req.body;
     const organizerId = req.user!._id;
 
+    console.log('[CREATE MEETING] Received body:', req.body);
+    console.log('[CREATE MEETING] Organizer ID:', organizerId);
+
     if (!title || !date || !startTime || !endTime || !meetingType || !candidates || !Array.isArray(candidates)) {
+      console.log('[CREATE MEETING] Validation failed: missing required fields');
       return res.status(400).json({
         success: false,
         message: 'Please provide all required fields: title, date, startTime, endTime, meetingType, and candidates.',
       });
     }
 
-    
     const candidateUsers = await User.find({ _id: { $in: candidates }, role: 'candidate' });
+    console.log('[CREATE MEETING] Found candidates:', candidateUsers.map(c => ({ id: c._id, email: c.email })));
     if (candidateUsers.length !== candidates.length) {
+      console.log('[CREATE MEETING] Validation failed: one or more invalid candidates');
       return res.status(400).json({
         success: false,
         message: 'One or more selected candidates are invalid.',
@@ -87,8 +96,8 @@ export const createMeeting = async (req: AuthenticatedRequest, res: Response) =>
     }
 
     const parsedDate = new Date(date);
+    console.log('[CREATE MEETING] Parsed Date:', parsedDate);
 
-    
     const conflictMessage = await checkMeetingConflict(
       parsedDate,
       startTime,
@@ -96,6 +105,7 @@ export const createMeeting = async (req: AuthenticatedRequest, res: Response) =>
       organizerId.toString(),
       candidates
     );
+    console.log('[CREATE MEETING] Conflict check message:', conflictMessage);
 
     if (conflictMessage) {
       return res.status(409).json({
@@ -115,6 +125,7 @@ export const createMeeting = async (req: AuthenticatedRequest, res: Response) =>
     } : undefined;
     const candidateEmails = candidateUsers.map((c) => c.email);
 
+    console.log('[CREATE MEETING] Calling googleService.createCalendarEvent');
     const { eventId, meetLink } = await googleService.createCalendarEvent(authContext, {
       title,
       description,
@@ -122,6 +133,7 @@ export const createMeeting = async (req: AuthenticatedRequest, res: Response) =>
       endDateTime: new Date(`${date}T${endTime}:00Z`),
       attendeeEmails: candidateEmails,
     });
+    console.log('[CREATE MEETING] googleService response:', { eventId, meetLink });
 
     const newMeeting = await Meeting.create({
       title,
@@ -137,12 +149,13 @@ export const createMeeting = async (req: AuthenticatedRequest, res: Response) =>
       notes,
       recurrence: recurrence || 'none',
     });
+    console.log('[CREATE MEETING] Created Meeting in DB:', newMeeting);
 
-    
     await queueService.queueMeetingInvitations(newMeeting, candidateEmails, req.user!.name);
+    console.log('[CREATE MEETING] Queued meeting invitations');
     await queueService.scheduleMeetingReminders(newMeeting, candidateEmails);
+    console.log('[CREATE MEETING] Scheduled meeting reminders');
 
-   
     await AuditLog.create({
       user: organizerId,
       action: 'Meeting Creation',
@@ -211,7 +224,7 @@ export const getMeetingById = async (req: AuthenticatedRequest, res: Response) =
       });
     }
 
-   
+
     const isOrganizer = meeting.organizer._id.toString() === req.user!._id.toString();
     const isCandidate = meeting.candidates.some(
       (c) => c._id.toString() === req.user!._id.toString()
@@ -265,7 +278,7 @@ export const updateMeeting = async (req: AuthenticatedRequest, res: Response) =>
     const updatedEndTime = endTime || meeting.endTime;
     const updatedCandidates = candidates || meeting.candidates;
 
-    
+
     const conflictMessage = await checkMeetingConflict(
       updatedDate,
       updatedStartTime,
@@ -306,7 +319,7 @@ export const updateMeeting = async (req: AuthenticatedRequest, res: Response) =>
       });
     }
 
-   
+
     meeting.title = title || meeting.title;
     meeting.description = description || meeting.description;
     meeting.date = updatedDate;
@@ -319,11 +332,11 @@ export const updateMeeting = async (req: AuthenticatedRequest, res: Response) =>
 
     await meeting.save();
 
-   
+
     await queueService.cancelMeetingReminders(meetingId);
     await queueService.scheduleMeetingReminders(meeting, candidateEmails);
 
-   
+
     for (const email of candidateEmails) {
       await emailService.sendEmail({
         to: email,
@@ -375,7 +388,7 @@ export const deleteMeeting = async (req: AuthenticatedRequest, res: Response) =>
       });
     }
 
-   
+
     if (meeting.calendarEventId) {
       const organizer = await User.findById(organizerId).select(
         '+googleAccessToken +googleRefreshToken +googleTokenExpiry +googleTokenScope'
@@ -393,10 +406,10 @@ export const deleteMeeting = async (req: AuthenticatedRequest, res: Response) =>
     const candidateUsers = await User.find({ _id: { $in: meeting.candidates } });
     const candidateEmails = candidateUsers.map((c) => c.email);
 
-    
+
     await queueService.cancelMeetingReminders(meetingId);
 
-   
+
     for (const email of candidateEmails) {
       await emailService.sendMeetingCancellation(email, {
         title: meeting.title,
@@ -406,11 +419,11 @@ export const deleteMeeting = async (req: AuthenticatedRequest, res: Response) =>
       });
     }
 
-    
+
     meeting.status = 'Cancelled';
     await meeting.save();
 
-    
+
     await AuditLog.create({
       user: organizerId,
       action: 'Meeting Cancellation',

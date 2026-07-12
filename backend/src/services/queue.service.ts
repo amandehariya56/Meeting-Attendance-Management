@@ -25,12 +25,12 @@ try {
 }
 
 class QueueService {
-  
+
   private areQueuesActive(): boolean {
     return reminderQueue !== null && invitationQueue !== null;
   }
 
-  
+
   async queueMeetingInvitations(meeting: IMeeting, candidateEmails: string[], organizerName: string) {
     if (!this.areQueuesActive()) {
       return;
@@ -48,16 +48,16 @@ class QueueService {
         organizerName,
         candidateEmails,
       });
-      
+
     } catch (error: any) {
       console.error('Error adding invitation job to queue:', error.message);
     }
   }
 
-  
+
   async scheduleMeetingReminders(meeting: IMeeting, candidateEmails: string[]) {
     if (!this.areQueuesActive()) {
-      
+
       return;
     }
 
@@ -95,9 +95,9 @@ class QueueService {
               jobId: config.jobId,
             }
           );
-          
+
         } else {
-          
+
         }
       }
     } catch (error: any) {
@@ -106,7 +106,7 @@ class QueueService {
   }
   async cancelMeetingReminders(meetingId: string) {
     if (!this.areQueuesActive()) {
-      
+
       return;
     }
 
@@ -116,7 +116,7 @@ class QueueService {
         const job = await reminderQueue!.getJob(jobId);
         if (job) {
           await job.remove();
-          
+
         }
       }
     } catch (error: any) {
