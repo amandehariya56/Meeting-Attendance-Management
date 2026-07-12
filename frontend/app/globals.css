@@ -1,0 +1,158 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+}
+
+@theme {
+  /* Standard Indigo Palette for buttons/actions in Light Mode */
+  --color-indigo-50: #e0e7ff;
+  --color-indigo-100: #c7d2fe;
+  --color-indigo-200: #a5b4fc;
+  --color-indigo-300: #818cf8;
+  --color-indigo-400: #6366f1;
+  --color-indigo-500: #4f46e5; /* Indigo primary */
+  --color-indigo-600: #4338ca;
+  --color-indigo-700: #3730a3;
+  --color-indigo-800: #312e81;
+  --color-indigo-900: #1e1b4b;
+  --color-indigo-950: #0f0b2c;
+
+  /* Standard Slate Scale for Light Mode */
+  --color-slate-50: #f8fafc;   /* Page background */
+  --color-slate-100: #ffffff;  /* Container/Card background */
+  --color-slate-200: #e2e8f0;  /* Border color */
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #64748b;  /* Muted text */
+  --color-slate-500: #475569;
+  --color-slate-600: #334155;
+  --color-slate-700: #1e293b;
+  --color-slate-800: #0f172a;
+  --color-slate-900: #0f172a;  /* Main text */
+  --color-slate-950: #000000;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Sidebar Light Mode Override */
+aside {
+  background: #ffffff !important;
+  border-right: 1px solid #e2e8f0 !important;
+  box-shadow: 2px 0 15px rgba(0, 0, 0, 0.03) !important;
+}
+
+/* Sidebar Header text */
+aside h1 {
+  color: #0f172a !important;
+}
+aside p.text-indigo-200 {
+  color: #64748b !important;
+}
+
+/* Sidebar links */
+aside a {
+  color: #475569 !important;
+}
+aside a:hover {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+/* Sidebar active link styling */
+aside a.text-white {
+  color: #4f46e5 !important;
+}
+aside div[layoutid="activeNavIndicator"] {
+  background-color: #e0e7ff !important;
+  border-left: 3px solid #4f46e5 !important;
+}
+
+/* Logout button */
+aside button {
+  color: #475569 !important;
+}
+aside button:hover {
+  background-color: #fef2f2 !important;
+  color: #ef4444 !important;
+}
+
+/* Profile section at the bottom of sidebar */
+aside p.text-white {
+  color: #0f172a !important;
+}
+aside p.text-indigo-200 {
+  color: #64748b !important;
+}
+aside div.bg-indigo-400 {
+  background-color: #e0e7ff !important;
+  color: #4f46e5 !important;
+}
+aside div.border-indigo-500\/30 {
+  border-color: #e2e8f0 !important;
+}
+
+/* Custom Overrides for elements styled with bg-white to fit light mode */
+.bg-white {
+  background-color: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+/* Override borders to look clean and light grey */
+.border-slate-100, .border-slate-200 {
+  border-color: #e2e8f0 !important;
+}
+
+/* Override cards/stat panels shadow */
+.shadow-sm, .shadow-md, .shadow-xl {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.02) !important;
+  backdrop-filter: none !important;
+}
+
+/* Smooth input styling */
+input, select, textarea {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  border-radius: 8px !important;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: #4f46e5 !important;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15) !important;
+}
+
+/* Hover background overrides */
+.hover\:bg-slate-50:hover {
+  background-color: #f8fafc !important;
+}
+.hover\:bg-slate-100:hover {
+  background-color: #f1f5f9 !important;
+}
+
+/* Custom scrollbar for premium feel */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f8fafc;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}

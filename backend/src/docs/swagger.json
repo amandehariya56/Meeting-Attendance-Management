@@ -1,0 +1,268 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Teacher Meeting Scheduler & Attendance Management System API",
+    "version": "1.0.0",
+    "description": "API Documentation for scheduling Google Meet sessions, managing calendars, capturing attendance, and analytics dashboards."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:5000/api",
+      "description": "Local Development Server"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "email": { "type": "string" },
+          "avatar": { "type": "string" },
+          "role": { "type": "string", "enum": ["teacher", "candidate"] },
+          "lastLogin": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Meeting": {
+        "type": "object",
+        "required": ["title", "date", "startTime", "endTime", "meetingType", "candidates"],
+        "properties": {
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "date": { "type": "string", "format": "date" },
+          "startTime": { "type": "string", "example": "09:00" },
+          "endTime": { "type": "string", "example": "10:00" },
+          "meetingType": { "type": "string", "enum": ["Interview", "Technical Assessment", "Training", "Classroom", "Mentorship", "Mock Interview", "Group Discussion"] },
+          "candidates": {
+            "type": "array",
+            "items": { "type": "string", "description": "Candidate User ID" }
+          },
+          "notes": { "type": "string" },
+          "recurrence": { "type": "string", "enum": ["none", "daily", "weekly", "monthly"], "default": "none" },
+          "googleMeetLink": { "type": "string" },
+          "status": { "type": "string", "enum": ["Scheduled", "Cancelled"] }
+        }
+      },
+      "Attendance": {
+        "type": "object",
+        "properties": {
+          "meetingId": { "type": "string" },
+          "candidateId": { "type": "string" },
+          "joinTime": { "type": "string", "format": "date-time" },
+          "leaveTime": { "type": "string", "format": "date-time" },
+          "duration": { "type": "integer", "description": "Time in minutes" },
+          "status": { "type": "string", "enum": ["Present", "Late", "Left Early", "Absent"] }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/auth/google": {
+      "get": {
+        "summary": "Initiates Google OAuth 2.0 Login Flow",
+        "responses": {
+          "302": { "description": "Redirects to Google Sign-in screen" }
+        }
+      }
+    },
+    "/auth/mock-login": {
+      "post": {
+        "summary": "Mock Login for Local Testing",
+        "description": "Bypasses Google OAuth to generate test sessions during development.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "name", "role"],
+                "properties": {
+                  "email": { "type": "string" },
+                  "name": { "type": "string" },
+                  "role": { "type": "string", "enum": ["teacher", "candidate"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Logged in successfully, token returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "token": { "type": "string" },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "user": { "$ref": "#/components/schemas/User" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "summary": "Retrieve currently logged-in user profile",
+        "responses": {
+          "200": { "description": "Success" }
+        }
+      }
+    },
+    "/meetings": {
+      "post": {
+        "summary": "Create a new meeting (Teacher Only)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Meeting" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Meeting Scheduled" },
+          "409": { "description": "Timing Conflict Overlap" }
+        }
+      },
+      "get": {
+        "summary": "Retrieve scheduled meetings list",
+        "responses": {
+          "200": { "description": "List of meetings retrieved successfully" }
+        }
+      }
+    },
+    "/meetings/{id}": {
+      "get": {
+        "summary": "Get specific meeting details",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Success" }
+        }
+      },
+      "put": {
+        "summary": "Reschedule a meeting (Teacher Only)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Meeting" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Meeting Rescheduled" }
+        }
+      },
+      "delete": {
+        "summary": "Cancel a meeting (Teacher Only)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Meeting Cancelled successfully" }
+        }
+      }
+    },
+    "/attendance/log": {
+      "post": {
+        "summary": "Log candidate join/leave event",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["meetingId", "candidateId", "joinTime", "leaveTime"],
+                "properties": {
+                  "meetingId": { "type": "string" },
+                  "candidateId": { "type": "string" },
+                  "joinTime": { "type": "string", "format": "date-time" },
+                  "leaveTime": { "type": "string", "format": "date-time" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Attendance log updated" }
+        }
+      }
+    },
+    "/attendance/logs": {
+      "get": {
+        "summary": "Fetch attendance history records",
+        "parameters": [
+          { "name": "meetingId", "in": "query", "required": false, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Success" }
+        }
+      }
+    },
+    "/attendance/export/excel": {
+      "get": {
+        "summary": "Download excel spreadsheet attendance report (Teacher Only)",
+        "parameters": [
+          { "name": "meetingId", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Excel spreadsheet stream returned" }
+        }
+      }
+    },
+    "/attendance/export/pdf": {
+      "get": {
+        "summary": "Download PDF document attendance report (Teacher Only)",
+        "parameters": [
+          { "name": "meetingId", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "PDF file stream returned" }
+        }
+      }
+    },
+    "/dashboards/teacher": {
+      "get": {
+        "summary": "Teacher home stats panels data (Teacher Only)",
+        "responses": {
+          "200": { "description": "Success" }
+        }
+      }
+    },
+    "/dashboards/candidate": {
+      "get": {
+        "summary": "Candidate home calendar logs lists (Candidate Only)",
+        "responses": {
+          "200": { "description": "Success" }
+        }
+      }
+    }
+  }
+}
